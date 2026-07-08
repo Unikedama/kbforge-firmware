@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>kbfw-web — キーボード・ファームウェア作成機</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #181b24; --panel2: #1f2330; --border: #2a2f3d;
+    --text: #e6e8ee; --muted: #9aa1b1; --accent: #4f7cff; --accent2: #2fae66;
+    --danger: #e0554f; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; line-height: 1.5;
+  }
+  header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .wrap { display: grid; grid-template-columns: 340px 1fr; gap: 0; min-height: calc(100vh - 61px); }
+  .sidebar { background: var(--panel); border-right: 1px solid var(--border); padding: 18px; overflow-y: auto; }
+  .main { padding: 20px 24px; overflow-y: auto; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 5px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { font-family: var(--mono); font-size: 12px; resize: vertical; min-height: 130px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chk { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; color: var(--text); }
+  .chk input { width: auto; }
+  button {
+    cursor: pointer; border: none; border-radius: 7px; font-size: 14px; font-family: inherit;
+    padding: 9px 14px; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+  }
+  button:hover { border-color: var(--accent); }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; width: 100%; margin-top: 18px; padding: 11px; }
+  .primary:hover { background: #3d6af0; }
+  .linkbtn { background: none; border: none; color: var(--accent); padding: 0; font-size: 12px; text-decoration: underline; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+  .card h2 { font-size: 14px; margin: 0 0 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  #preview svg { max-width: 100%; height: auto; background: #0a0c11; border-radius: 8px; padding: 6px; }
+  #stats { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .cols { display: grid; grid-template-columns: 1fr 260px; gap: 18px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  td.pin { font-family: var(--mono); color: var(--accent2); }
+  #tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tab { font-size: 12px; padding: 5px 10px; font-family: var(--mono); }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  pre { background: #0a0c11; border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+        overflow: auto; max-height: 440px; font-family: var(--mono); font-size: 12px; margin: 0; }
+  .filebar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #error { display: none; background: rgba(224,85,79,.12); border: 1px solid var(--danger);
+           color: #ffb3ae; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; white-space: pre-wrap; }
+  #output { display: none; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  a { color: var(--accent); }
+  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>⌨ kbfw-web</h1>
+  <span class="sub">キーボード・ファームウェア作成機 — KLE貼付 → QMK/Vial・VIA一式をブラウザで生成（サーバ・ネット不要）</span>
+</header>
+<div class="wrap">
+  <aside class="sidebar">
+    <label for="name">キーボード名 <span class="hint">(英数と_のみ)</span></label>
+    <input type="text" id="name" value="mykeyboard" placeholder="mykeyboard">
+
+    <label for="kle">KLE RAW データ
+      <button class="linkbtn" id="sample" type="button">サンプル挿入</button>
+    </label>
+    <textarea id="kle" spellcheck="false"></textarea>
+    <div class="hint"><a href="https://keyboard-layout-editor.com" target="_blank" rel="noopener">keyboard-layout-editor.com</a> の Raw data タブの中身を貼り付け（回転 r は未対応）</div>
+
+    <div class="row2">
+      <div>
+        <label for="mcu">MCU</label>
+        <select id="mcu">
+          <option value="rp2040_zero">RP2040-Zero → Vial</option>
+          <option value="promicro">Pro Micro → VIA/Remap</option>
+        </select>
+      </div>
+      <div>
+        <label for="diode">ダイオード向き</label>
+        <select id="diode">
+          <option value="COL2ROW">COL2ROW</option>
+          <option value="ROW2COL">ROW2COL</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="chk"><input type="checkbox" id="split"> スプリット（左右分割）</label>
+
+    <label for="encoder">エンコーダ数 (EC12)</label>
+    <input type="number" id="encoder" value="0" min="0" max="4">
+    <label class="chk"><input type="checkbox" id="trackball"> トラックボール (PMW3610)</label>
+    <label class="chk"><input type="checkbox" id="oled"> OLED (I2C)</label>
+
+    <button class="primary" id="gen">ファーム一式を生成</button>
+    <div class="hint" style="margin-top:12px">生成物は実行時にLLMを使わない純テンプレ。KiCadの基板データは kbforge (Claude Code) 側で生成します。</div>
+  </aside>
+
+  <main class="main">
+    <div id="error"></div>
+    <div id="output">
+      <div class="card">
+        <h2>配置プレビュー（色=電気row / 各キー "row,col"）</h2>
+        <div id="preview"></div>
+        <div id="stats"></div>
+      </div>
+      <div class="cols">
+        <div class="card">
+          <h2>生成ファイル</h2>
+          <div id="tabs"></div>
+          <div class="filebar">
+            <span class="hint">ファイルツリー付き。ZIPで一括DL可</span>
+            <div style="display:flex; gap:8px">
+              <button id="copybtn" type="button">コピー</button>
+              <button id="zip" type="button">⬇ ZIPダウンロード</button>
+            </div>
+          </div>
+          <pre id="filecontent"></pre>
+        </div>
+        <div class="card">
+          <h2>ピン割当</h2>
+          <div id="pins"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="drivers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
